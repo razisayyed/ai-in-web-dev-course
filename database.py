@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import SQLModel, Session, create_engine, select, func
 
 from settings.database_settings import database_settings
 
@@ -17,58 +17,40 @@ def create_db_tables():
     SQLModel.metadata.create_all(bind=engine)
 
 
-expenses: list[dict] = [
-    {
-        "id": 101,
-        "label": "Bread",
-        "expense_date": "2026-07-05",
-        "item_price": 3,
-        "currency": "NIS",
-        "amount": 1,
-        "unit": "KG",
-        "category": "food",
-    },
-    {
-        "id": 100,  # Unique Identifier
-        "label": "Milk",
-        "expense_date": "2026-07-05",
-        "item_price": 5.5,
-        "currency": "NIS",
-        "amount": 2,
-        "unit": "Littre",
-        "category": "food",
-    },
-]
+def seed_db():
+    from models.expenses import Expense  # noqa: F401
 
+    with Session(bind=engine) as session:
+        # statement
+        # statement = select(Expense)      # BAD STATEMEMT
+        statement = select(func.count()).select_from(Expense)
+        # execute statement
+        expense_count = session.exec(statement).first()
+        if expense_count is not None and expense_count > 0:
+            return
 
-books = [
-    {
-        "id": 1,
-        "title": "The Great Gatsby",
-        "author": "F. Scott Fitzgerald",
-        "published_year": 1925,
-        "genre": "Novel",
-        "book_type": "Printed",
-    },
-    {
-        "id": 2,
-        "title": "To Kill a Mockingbird",
-        "author": "Harper Lee",
-        "published_year": 1960,
-        "genre": "Novel",
-        "book_type": "E-book",
-    },
-]
-
-users = [
-    {
-        "id": 1,
-        "username": "ahmad",
-        "password": "123456",
-    },
-    {
-        "id": 2,
-        "username": "husam",
-        "password": "654321",
-    },
-]
+        session.add_all(
+            [
+                Expense(
+                    id=None,
+                    label="Bread",
+                    expense_date="2026-07-05",
+                    item_price=3,
+                    currency="NIS",
+                    amount=1,
+                    unit="KG",
+                    category="food",
+                ),
+                Expense(
+                    id=None,
+                    label="Milk",
+                    expense_date="2026-07-05",
+                    item_price=5.5,
+                    currency="NIS",
+                    amount=2,
+                    unit="Littre",
+                    category="food",
+                ),
+            ]
+        )
+        session.commit()

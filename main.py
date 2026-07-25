@@ -1,9 +1,9 @@
 import contextlib
+
 from fastapi import FastAPI
-from database import create_db_tables
+
+from database import create_db_tables, seed_db
 from router.expenses import router as expenses_router
-from router.users import router as users_router
-from router.books import router as books_router
 from settings.general_settings import general_settings
 
 
@@ -11,6 +11,7 @@ from settings.general_settings import general_settings
 async def lifespan(app: FastAPI):
     # Startup code
     create_db_tables()
+    seed_db()
     yield
     print("#################################")
     print("APPLICATION SHUTDOWN")
@@ -26,8 +27,6 @@ app = FastAPI(
 
 
 app.include_router(expenses_router)
-app.include_router(users_router)
-app.include_router(books_router)
 
 
 @app.get("/")

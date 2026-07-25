@@ -1,52 +1,34 @@
-from fastapi import HTTPException, Path, Query, status, APIRouter
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, HTTPException, Path, Query, status
+from sqlmodel import select
 
-from database import expenses
+from dependencies import SessionDep
+from models.expenses import Expense, ExpenseCreate, ExpenseUpdate
 
-
-class ExpenseCreate(BaseModel):
-    label: str = Field(min_length=5)
-    expense_date: str
-    item_price: float
-    currency: str
-    amount: int
-    unit: str
-    category: str
-
-
-class ExpenseUpdate(BaseModel):
-    label: str | None = Field(default=None, min_length=5)
-    expense_date: str | None = None
-    item_price: float | None = None
-    currency: str | None = None
-    amount: int | None = None
-    unit: str | None = None
-    category: str | None = None
-
-
-# app = FastAPI()
 router = APIRouter(tags=["Expenses"])
 
 
 @router.get("/expenses")
 def expenses_list(
     # min_price: float | None = None,
+    session: SessionDep,
     min_price: float | None = Query(default=None, gt=0),
 ):
-    if min_price is None:
-        return expenses
-    results = []
-    for expense in expenses:
-        if expense["item_price"] > min_price:
-            results.append(expense)
-    return results
+    statement = select(Expense)
+    if min_price is not None:
+        statement = select(Expense).where(Expense.item_price >= min_price)
+    return session.exec(statement).all()
+    # pagination !!!!!   limit (50 item)      skip (start point)
 
 
 @router.get("/expenses/{id}")
-def expenses_detail(id: int = Path(gt=0, le=99999)):
-    for expense in expenses:
-        if expense["id"] == id:
-            return expense
+def expenses_detail(
+    session: SessionDep,
+    id: int = Path(gt=0, le=99999),
+):
+    statement = select(Expense).where(Expense.id == id)
+    expense = session.exec(statement).first()
+    if expense is not None:
+        return expense
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND, detail=f"Expense with id {id} not found!"
@@ -54,55 +36,62 @@ def expenses_detail(id: int = Path(gt=0, le=99999)):
 
 
 @router.post("/expenses")
-def expenses_create(expense: ExpenseCreate):
-    # max_id = -1
-    # for expense in expenses:
-    #     if expense["id"] > max_id:
-    #         max_id = expense["id"]
-    # max_id = max_id + 1
-    max_id = max(expense["id"] for expense in expenses) + 1  # type: ignore
-
-    # OPTION 1
-    db_expense = expense.model_dump()
-    db_expense["id"] = max_id
-    expenses.append(db_expense)
-
-    # OPTION 2
-    # db_expense = {
-    #     "id": max_id,
-    #     **expense.model_dump()
-    # }
-
-    # OPTION 3 (NO pydantic)
-    # item = {
-    #     "id": max_id,
-    #     "label": expense.label,
-    #     "expense_date": expense.expense_date,
-    #     "currency": expense.currency,
-    #     "unit": expense.unit,
-    #     "category": expense.category,
-    #     "item_price": expense.item_price,
-    #     "amount": expense.amount,
-    # }
-    # expenses.append(item)
-
-    # return item
+def expenses_create(
+    session: SessionDep,
+    expense: ExpenseCreate,
+):
+    db_expense = Expense(**expense.model_dump())
+    session.add(db_expense)
+    session.commit()
+    session.refresh(db_expense)
+    return db_expense
 
 
 @router.patch("/expenses/{id}")
-def expenses_update(id: int, expense: ExpenseUpdate):
-    for item in expenses:
-        if item["id"] == id:
-            item.update(expense.model_dump(exclude_none=True))
-            return expense
+def expenses_update(
+    session: SessionDep,
+    id: int,
+    expense: ExpenseUpdate,
+):
+    # select the expense from database
+    statement = select(Expense).where(Expense.id == id)
+    db_expense = session.exec(statement).first()
+    # raise exception if expense not exist
+    if db_expense is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Expense with id {id} not found!",
+        )
 
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND, detail=f"Expense with id {id} not found!"
-    )
+    db_expense.sqlmodel_update(expense.model_dump(exclude_none=True))
+    session.add(db_expense)
+    session.commit()
+    session.refresh(db_expense)
+    return db_expense
 
 
 @router.delete("/expenses/{id}")
-def expenses_delete(id: int):
-    for index, item in enumerate(expenses):
-        if item["id"] == id:
-            del expenses[index]
+def expenses_delete(
+    id: int,
+    session: SessionDep,
+):
+    # Prepare commands
+    # select the expense from database
+    statement = select(Expense).where(Expense.id == id)
+    db_expense = session.exec(statement).first()
+    # raise exception if expense not exist
+    if db_expense is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Expense with id {id} not found!",
+        )
+    session.delete(db_expense)
+    session.commit()
+
+
+# def dump_function(id, name):
+#     pass
+# dump_function(id=1, name="Ahmad")
+# user = {"id": 1, "name": "Ahmad"}
+# dump_function(id=user["id"], name=user["name"])
+# dump_function(**user)
