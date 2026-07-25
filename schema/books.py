@@ -2,7 +2,6 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
-
 # {
 #     "id": 1,
 #     "title": "The Great Gatsby",
