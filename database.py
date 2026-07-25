@@ -1,4 +1,4 @@
-from sqlmodel import SQLModel, Session, create_engine, select, func
+from sqlmodel import Session, SQLModel, create_engine, func, select
 
 from settings.database_settings import database_settings
 
@@ -18,7 +18,7 @@ def create_db_tables():
 
 
 def seed_db():
-    from models.expenses import Expense  # noqa: F401
+    from models.expenses import Expense
 
     with Session(bind=engine) as session:
         # statement
