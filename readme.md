@@ -1,141 +1,153 @@
-# FastAPI Basics Tutorial
+# FastAPI Expenses Tutorial
 
-This repository contains the code from the first session of the **AI in Web Development** training. It introduces the basic ideas of FastAPI by building a small API for expenses.
+This project is a small expenses API built with FastAPI, SQLModel, and SQLite.
+It demonstrates application settings, dependency injection, database tables,
+startup data, request validation, and CRUD operations.
 
-## 1. Environment Setup on Windows
+## Project Structure
 
-This section uses **Windows Command Prompt**. It does not use PowerShell or Git Bash.
-
-You can use Command Prompt in either of these ways:
-
-### Option 1: Open Command Prompt in Windows
-
-1. Press the **Windows** key or open the **Start** menu.
-2. Type `Command Prompt` or `cmd`.
-3. Select **Command Prompt**.
-
-### Option 2: Use the Terminal in VS Code
-
-1. Open the project folder in VS Code.
-2. Press `Ctrl+J` to open the panel at the bottom of VS Code.
-3. Select the **Terminal** tab in that panel.
-4. Select the arrow next to the **+** button in the terminal area.
-5. Select **Command Prompt** to create a Command Prompt terminal.
-
-If you want every new VS Code terminal to use Command Prompt, open the same arrow menu, select **Select Default Profile**, choose **Command Prompt**, and then create a new terminal. Changing the default does not change a terminal that is already open.
-
-> **Important:** Check the terminal name before entering the commands in this tutorial. It should say **Command Prompt**, not PowerShell or Git Bash.
-
-`Ctrl+J` opens or hides VS Code's bottom panel. You can also create an integrated terminal by selecting **Terminal > New Terminal** from the VS Code menu.
-
-### Install Python
-
-Python now uses the **Python Install Manager** on Windows. The manager installs and updates Python versions for us.
-
-1. Go to [python.org/downloads](https://www.python.org/downloads/).
-2. Download the **Python Install Manager** for Windows.
-3. Open the downloaded installer and select **Install**.
-4. When the manager finishes, keep the option to install **CPython** selected and continue. CPython is the normal version of Python used in this tutorial.
-5. A console window will open to finish the setup. When it asks for confirmation, type `Y` and press **Enter**. If it shows another confirmation question, type `Y` and press **Enter** again.
-6. Wait until the CPython installation and configuration are complete. Do not close the console while it is working.
-
-After it is installed and configured, the `python`, `py`, and `pymanager` commands should be available automatically.
-
-If the console does not open or CPython is not installed, open **Command Prompt** and run:
-
-```cmd
-py install
+```text
+.
+├── main.py                       # FastAPI application and startup lifecycle
+├── database.py                   # Database engine, table creation, and seed data
+├── dependencies.py               # Per-request database session dependency
+├── models/
+│   └── expenses.py               # SQLModel table and request models
+├── router/
+│   └── expenses.py               # Expense CRUD endpoints
+├── settings/
+│   ├── database_settings.py      # Database configuration
+│   └── general_settings.py       # Application title and version
+├── .env.example                  # Example environment variables
+└── requirements.txt              # Python dependencies
 ```
 
-More details are available in the official [Python documentation for Windows](https://docs.python.org/3/using/windows.html#python-install-manager).
+## Environment Setup on Windows
 
-Open **Command Prompt** and check that Python is installed:
+The commands below use **Windows Command Prompt**, not PowerShell or Git Bash.
+Open the project folder in VS Code and select **Command Prompt** as the terminal
+profile, or open Command Prompt from the Windows Start menu.
+
+### 1. Install Python
+
+Download and install Python from
+[python.org/downloads](https://www.python.org/downloads/), then verify the
+installation:
 
 ```cmd
 python --version
 ```
 
-The command should display the installed Python version.
+### 2. Open the Project Folder
 
-### Open the Project Folder
-
-In Command Prompt, move to the folder that contains this project. For example:
+Move to the folder that contains this project:
 
 ```cmd
 cd C:\path\to\tutorial
 ```
 
-Replace `C:\path\to\tutorial` with the real location of the project on your computer.
+Replace `C:\path\to\tutorial` with the project's actual location.
 
-### Create a Virtual Environment
-
-A virtual environment keeps the packages for this project separate from other Python projects.
-
-Create a virtual environment named `.venv`:
+### 3. Create and Activate a Virtual Environment
 
 ```cmd
 python -m venv .venv
-```
-
-### Activate the Virtual Environment
-
-Activate it from Command Prompt:
-
-```cmd
 .venv\Scripts\activate
 ```
 
-After activation, `(.venv)` should appear at the beginning of the Command Prompt line.
+After activation, `(.venv)` should appear at the beginning of the Command
+Prompt line. Activate the environment again whenever you open a new terminal.
 
-Each time you open a new Command Prompt window to work on this project, move to the project folder and activate the virtual environment again.
+### 4. Install the Requirements
 
-### Install the Required Package
-
-This tutorial only requires FastAPI with its standard dependencies:
+Install all packages used by the project from `requirements.txt`:
 
 ```cmd
-pip install "fastapi[standard]"
+pip install -r requirements.txt
 ```
 
-Keep the virtual environment active while running the application.
+The requirements include FastAPI, SQLModel, and Pydantic Settings.
 
-## 2. Initializing the FastAPI App
+### 5. Configure Environment Variables
 
-The FastAPI application is created in `main.py`:
+Create a local `.env` file from the included example:
 
-```python
-from fastapi import FastAPI
-
-app = FastAPI()
+```cmd
+copy .env.example .env
 ```
 
-`FastAPI()` creates our API application. We store it in a variable named `app`.
+The default configuration is:
 
-To run the application, use:
+```dotenv
+APP_TITLE=FastAPI Demo
+VERSION=0.1.0
+
+DATABASE_URL=sqlite:///store.db
+ECHO=True
+```
+
+- `APP_TITLE` and `VERSION` appear in the generated API documentation.
+- `DATABASE_URL` selects the database. The default creates `store.db` in the
+  project folder.
+- `ECHO=True` prints generated SQL statements in the terminal.
+
+The local `.env` file is ignored by Git so machine-specific settings and
+secrets are not committed.
+
+## Running the Application
+
+Start the development server:
 
 ```cmd
 uvicorn main:app --reload
 ```
 
-The API will usually be available at:
+If the `uvicorn` command is not available in a fresh environment, install the
+FastAPI standard extras and run the command again:
+
+```cmd
+pip install "fastapi[standard]"
+```
+
+The application is available at:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-## 3. Adding Our First Endpoint: Hello World!
+Useful URLs:
 
-An endpoint is a URL that the API listens to.
+- Root endpoint: `http://127.0.0.1:8000/`
+- Interactive Swagger documentation: `http://127.0.0.1:8000/docs`
+- ReDoc documentation: `http://127.0.0.1:8000/redoc`
 
-Our first endpoint is:
+On startup, the application creates the database tables if they do not exist.
+If the expenses table is empty, it also adds two example expenses. Existing
+data is left unchanged.
 
-```python
-@app.get("/")
-def hello_world():
-    return {"Hello": "World"}
-```
+## Data Model
 
-Open `http://127.0.0.1:8000/` in a browser. The API returns:
+Expenses are stored in the `Expense` SQLModel table with these fields:
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | integer | Generated primary key |
+| `label` | string | Between 5 and 100 characters |
+| `expense_date` | string | Required |
+| `item_price` | number | Required |
+| `currency` | string | Required |
+| `amount` | integer | Required |
+| `unit` | string | Required |
+| `category` | string | Required |
+
+`ExpenseCreate` validates new expense request bodies. `ExpenseUpdate` makes
+every field optional so clients can update only selected values.
+
+## API Endpoints
+
+### `GET /`
+
+Returns a simple health-check-style response:
 
 ```json
 {
@@ -143,100 +155,31 @@ Open `http://127.0.0.1:8000/` in a browser. The API returns:
 }
 ```
 
-`@app.get("/")` tells FastAPI to run this function when it receives a `GET`
-request for `/`.
+### `GET /expenses`
 
-## 4. Inspecting the Documentation
+Returns every expense stored in the database.
 
-FastAPI creates interactive API documentation automatically.
-
-After running the application, open:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-The documentation shows all available endpoints. You can open an endpoint,
-click **Try it out**, enter some data, and send a request.
-
-
-## 5. Adding a Dummy In-Memory Database of Expenses
-
-The file `database.py` contains a Python list named `expenses`:
-
-```python
-expenses = [
-    {
-        "id": 101,
-        "label": "Bread",
-        "item_price": 3,
-        "currency": "NIS",
-        "amount": 1,
-    },
-    ...
-]
-```
-
-This list acts like a very simple database. It is useful for learning, but it
-is not a real database. All changes are lost when the application stops or
-restarts.
-
-## 6. Very Simple CRUD
-
-CRUD means the four basic actions we usually perform on data:
-
-- **Create**: add new data.
-- **Read**: get existing data.
-- **Update**: change existing data.
-- **Delete**: remove data.
-
-This project uses the following HTTP methods:
-
-- `GET` reads expenses.
-- `POST` creates an expense.
-- `PATCH` updates part of an expense.
-- `DELETE` removes an expense.
-
-The expense endpoints are defined in `router/expenses.py`. The router is added
-to the FastAPI application in `main.py`.
-
-## 7. `GET /expenses`
-
-This endpoint returns all expenses:
-
-```text
-GET /expenses
-```
-
-It also accepts an optional `min_price` query parameter:
+An optional positive `min_price` query parameter filters expenses whose
+`item_price` is greater than or equal to the supplied value:
 
 ```text
 GET /expenses?min_price=4
 ```
 
-When `min_price` is provided, the endpoint returns expenses whose item price is
-greater than that value.
+### `GET /expenses/{id}`
 
-## 8. `GET /expenses/{id}`
-
-This endpoint returns one expense using its ID:
+Returns one expense by ID:
 
 ```text
-GET /expenses/101
+GET /expenses/1
 ```
 
-Here, `101` is a path parameter. If the expense does not exist, the API returns
-a `404 Not Found` error.
+The ID must be between `1` and `99999`. A missing expense returns
+`404 Not Found`.
 
-## 9. `POST /expenses`
+### `POST /expenses`
 
-This endpoint creates a new expense:
-
-```text
-POST /expenses
-```
-
-Send the expense data as JSON:
+Creates and returns a new expense:
 
 ```json
 {
@@ -250,18 +193,12 @@ Send the expense data as JSON:
 }
 ```
 
-FastAPI uses the `ExpenseCreate` Pydantic model to check the request data. The
-application creates an ID and adds the new expense to the in-memory list.
+The database generates the expense ID.
 
-## 10. `PATCH /expenses/{id}`
+### `PATCH /expenses/{id}`
 
-This endpoint updates some fields of an existing expense:
-
-```text
-PATCH /expenses/101
-```
-
-You only need to send the fields that should change:
+Updates and returns an existing expense. Send only the fields that should
+change:
 
 ```json
 {
@@ -270,94 +207,25 @@ You only need to send the fields that should change:
 }
 ```
 
-FastAPI uses the `ExpenseUpdate` model. All fields in this model are optional,
-so a `PATCH` request can update only part of the expense.
+A missing expense returns `404 Not Found`.
 
-## 11. `DELETE /expenses/{id}`
+### `DELETE /expenses/{id}`
 
-This endpoint removes an expense using its ID:
+Deletes an expense:
 
 ```text
-DELETE /expenses/101
+DELETE /expenses/1
 ```
 
-The application finds the expense in the list and deletes it. Because the data is stored only in memory, the original dummy data returns when the application restarts.
+A missing expense returns `404 Not Found`.
 
-## 12. Why We Use Pydantic Models
+## How the Database Session Works
 
-Pydantic models describe the shape of our data. FastAPI uses them for both request bodies and responses.
+`database.py` creates a SQLModel engine using `DATABASE_URL`.
+`dependencies.py` provides a new SQLModel `Session` to each endpoint through
+FastAPI's dependency injection. Create, update, and delete operations are
+committed to SQLite, so their changes remain after the application restarts.
 
-### Pydantic for a Request Body
-
-The `ExpenseCreate` model describes the data needed to create an expense:
-
-```python
-class ExpenseCreate(BaseModel):
-    label: str = Field(min_length=5)
-    expense_date: str
-    item_price: float
-    currency: str
-    amount: int
-    unit: str
-    category: str
-```
-
-We use it in the `POST /expenses` endpoint:
-
-```python
-@router.post("/expenses")
-def expenses_create(expense: ExpenseCreate):
-    ...
-```
-
-This gives us several benefits:
-
-- FastAPI checks that all required fields are included.
-- It checks that each value has the expected type.
-- It checks extra rules, such as the minimum length of `label`.
-- It returns a clear error response when the request data is invalid.
-- It adds the request body structure to the automatic API documentation.
-- We can use the validated data inside our function as `expense`.
-
-The `ExpenseUpdate` model makes every field optional. This is useful for a `PATCH` request because the client only sends the fields it wants to change.
-
-### Pydantic for a Response
-
-Pydantic can also control which fields the API sends back to the client. The users endpoint uses this public response model:
-
-```python
-class UserPublic(BaseModel):
-    id: int
-    username: str
-```
-
-It is added to the endpoint with `response_model`:
-
-```python
-@router.get("/users/{id}", response_model=UserPublic)
-def users_details(id: int):
-    ...
-```
-
-The user stored in our dummy database also has a `password` field:
-
-```python
-{
-    "id": 1,
-    "username": "ahmad",
-    "password": "123456"
-}
-```
-
-However, the API response only contains the fields defined in `UserPublic`:
-
-```json
-{
-  "id": 1,
-  "username": "ahmad"
-}
-```
-
-The password is hidden from the response. This is important because sensitive information should never be exposed to API users. A response model also checks the response data, keeps responses consistent, and documents the response shape in `/docs`.
-
-In a real application, passwords must also be hashed and stored securely. A response model helps prevent them from being returned, but it does not replace secure password storage.
+To start again with a new local database, stop the server, remove `store.db`,
+and restart the application. The tables and initial example expenses will be
+created again.
