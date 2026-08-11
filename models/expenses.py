@@ -1,7 +1,28 @@
 from pydantic import BaseModel
-from sqlmodel import Field, SQLModel
+from sqlmodel import Enum, Field, SQLModel
 
 
+
+# class ExpenseCategory(str, Enum):
+#     FOOD = "Food"
+#     TRANSPORTATION = "Transportation"
+#     ENTERTAINMENT = "Entertainment"
+#     UTILITIES = "Utilities"
+#     HEALTHCARE = "Healthcare"
+#     EDUCATION = "Education"
+#     PERSONAL_CARE = "Personal Care"
+#     MISCELLANEOUS = "Miscellaneous"
+    
+# ExpenseCategory = Literal[
+#     "food",
+#     "transport",
+#     "housing",
+#     "utilities",
+#     "health",
+#     "entertainment",
+#     "clothing",
+#     "other",
+# ]
 class Expense(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     label: str = Field(min_length=5, max_length=100)
